@@ -2,7 +2,7 @@ def delivery_board(codes, minutes):
     # Trả về (list mã, list phút) mới, xếp theo phút tăng dần bằng Selection sort.
     # codes[k] là mã đơn có thời gian giao dự kiến minutes[k].
     codes_out = codes.copy()
-    minutes_out = minutes
+    minutes_out = minutes.copy()
     n = len(minutes_out)
     for i in range(n - 1):
         min_index = i
@@ -10,12 +10,15 @@ def delivery_board(codes, minutes):
             if minutes_out[j] < minutes_out[min_index]:
                 min_index = j
         minutes_out[i], minutes_out[min_index] = minutes_out[min_index], minutes_out[i]
+        codes_out[i], codes_out[min_index] = codes_out[min_index], codes_out[i]
     return codes_out, minutes_out
 
 
 def summary(codes, minutes):
     # Dòng tóm tắt cho màn hình điểm giao: đơn gần nhất và đơn xa nhất.
     sorted_codes, sorted_minutes = delivery_board(codes, minutes)
+    if not sorted_codes:
+        return "Không có đơn"
     return "Gần nhất: %s (%d phút) | Xa nhất: %s (%d phút)" % (
         sorted_codes[0], sorted_minutes[0], sorted_codes[-1], sorted_minutes[-1])
 
