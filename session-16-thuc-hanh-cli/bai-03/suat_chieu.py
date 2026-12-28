@@ -9,24 +9,105 @@ def make_shows():
 
 def check_time(text):
     """Giờ dạng HH:MM từ 08:00 đến 23:59; trả chuỗi đã bỏ khoảng trắng."""
-    raise NotImplementedError
+    clean = str(text).strip()
+    if len(clean) != 5 or clean[2] != ":":
+        raise ValueError("Giờ chiếu phải có dạng HH:MM từ 08:00 đến 23:59")
+    hh_str, mm_str = clean[:2], clean[3:]
+    if not (hh_str.isdigit() and mm_str.isdigit()):
+        raise ValueError("Giờ chiếu phải có dạng HH:MM từ 08:00 đến 23:59")
+    hour, minute = int(hh_str), int(mm_str)
+    if not (8 <= hour <= 23 and 0 <= minute <= 59):
+        raise ValueError("Giờ chiếu phải có dạng HH:MM từ 08:00 đến 23:59")
+    return clean
 
 
 def find_show(shows, code):
     """Suất có mã code (không phân biệt hoa thường); không có thì ValueError."""
-    raise NotImplementedError
+    clean_code = str(code).strip().upper()
+    for show in shows:
+        if show[0].upper() == clean_code:
+            return show
+    raise ValueError(f"Không có suất {clean_code}")
 
 
 def add_show(shows, code, film, time_text, seats_text):
     """Thêm suất; trả mã suất."""
-    raise NotImplementedError
+    clean_code = str(code).strip().upper()
+    if not clean_code:
+        raise ValueError(f"Mã suất trống hoặc đã có: {clean_code}")
+    for show in shows:
+        if show[0].upper() == clean_code:
+            raise ValueError(f"Mã suất trống hoặc đã có: {clean_code}")
+
+    clean_film = str(film).strip()
+    if not clean_film:
+        raise ValueError("Tên phim không được để trống")
+
+    clean_time = check_time(time_text)
+
+    clean_seats = str(seats_text).strip()
+    try:
+        seats = int(clean_seats)
+    except ValueError:
+        raise ValueError("Số ghế phải là số nguyên từ 0 đến 200")
+    if not (0 <= seats <= 200):
+        raise ValueError("Số ghế phải là số nguyên từ 0 đến 200")
+
+    shows.append([clean_code, clean_film, clean_time, seats])
+    return clean_code
+
+
+def _comes_before(show_a, show_b, mode):
+    """Trả True nếu show_a phải đứng trước show_b theo mode."""
+    if mode == "gio":
+        if show_a[2] != show_b[2]:
+            return show_a[2] < show_b[2]
+        return show_a[0].upper() < show_b[0].upper()
+    elif mode == "ghe":
+        if show_a[3] != show_b[3]:
+            return show_a[3] > show_b[3]
+        return show_a[0].upper() < show_b[0].upper()
+    else:
+        raise ValueError("Chế độ xếp phải là 'gio' hoặc 'ghe'")
 
 
 def sort_shows(shows, mode):
     """(list MỚI đã xếp, số lượt) bằng Bubble sort có cờ; mode "gio": giờ tăng dần, "ghe": ghế trống giảm dần; cùng khóa theo mã."""
-    raise NotImplementedError
+    if mode not in ("gio", "ghe"):
+        raise ValueError("Chế độ xếp phải là 'gio' hoặc 'ghe'")
+
+    result = [show.copy() for show in shows]
+    n = len(result)
+    if n <= 1:
+        return result, (1 if n == 1 else 0)
+
+    passes = 0
+    for i in range(n - 1):
+        swapped = False
+        passes += 1
+        for j in range(n - 1 - i):
+            if _comes_before(result[j + 1], result[j], mode):
+                result[j], result[j + 1] = result[j + 1], result[j]
+                swapped = True
+        if not swapped:
+            break
+    return result, passes
 
 
 def book(shows, code, qty_text):
     """Đặt qty vé (1 đến 10) cho suất code; trả số ghế còn lại."""
-    raise NotImplementedError
+    show = find_show(shows, code)
+
+    clean_qty = str(qty_text).strip()
+    try:
+        qty = int(clean_qty)
+    except ValueError:
+        raise ValueError("Số vé phải từ 1 đến 10")
+    if not (1 <= qty <= 10):
+        raise ValueError("Số vé phải từ 1 đến 10")
+
+    if show[3] < qty:
+        raise ValueError(f"Suất {show[0]} chỉ còn {show[3]} ghế")
+
+    show[3] -= qty
+    return show[3]
