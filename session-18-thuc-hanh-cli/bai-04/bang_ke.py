@@ -22,12 +22,54 @@ def add_parcel(offices, office_text, code, time_text):
 
     Kiểm tra theo thứ tự: số bưu cục, mã (VP và 4 chữ số, không trùng ở mọi bưu cục), giờ, giờ không sớm hơn bưu phẩm cuối.
     """
-    raise NotImplementedError
+    k = len(offices)
+    clean_office = str(office_text).strip()
+    try:
+        idx = int(clean_office)
+    except ValueError:
+        raise ValueError(f"Bưu cục phải từ 1 đến {k}")
+    if not (1 <= idx <= k):
+        raise ValueError(f"Bưu cục phải từ 1 đến {k}")
+
+    clean_code = str(code).strip().upper()
+    if len(clean_code) != 6 or not clean_code.startswith("VP") or not clean_code[2:].isdigit():
+        raise ValueError("Mã bưu phẩm phải có dạng VP và 4 chữ số")
+
+    for _, parcels in offices:
+        for _, existing_code in parcels:
+            if existing_code.upper() == clean_code:
+                raise ValueError(f"Mã bưu phẩm đã có: {clean_code}")
+
+    t = check_time(time_text)
+    office_name, parcels = offices[idx - 1]
+    if parcels and t < parcels[-1][0]:
+        raise ValueError(f"Giờ nhận không được sớm hơn bưu phẩm cuối của bưu cục ({parcels[-1][0]})")
+
+    parcels.append((t, clean_code))
+    return clean_code, office_name
 
 
 def merge_two(left, right):
     """Trộn hai list đã xếp theo giờ thành list MỚI; cùng giờ lấy left trước; trả (list, số phép so sánh)."""
-    raise NotImplementedError
+    result = []
+    i = 0
+    j = 0
+    comparisons = 0
+    n_left = len(left)
+    n_right = len(right)
+
+    while i < n_left and j < n_right:
+        comparisons += 1
+        if left[i][0] <= right[j][0]:
+            result.append(left[i])
+            i += 1
+        else:
+            result.append(right[j])
+            j += 1
+
+    result.extend(left[i:])
+    result.extend(right[j:])
+    return result, comparisons
 
 
 def merge_all(offices):
@@ -35,9 +77,27 @@ def merge_all(offices):
 
     Cùng giờ thì bưu phẩm của bưu cục đứng trước trong danh sách đi trước. Không sửa dữ liệu bưu cục.
     """
-    raise NotImplementedError
+    result = []
+    total_cmp = 0
+
+    for _, parcels in offices:
+        if not parcels:
+            continue
+        if not result:
+            result = parcels[:]
+        else:
+            result, cmp_count = merge_two(result, parcels)
+            total_cmp += cmp_count
+
+    return result, total_cmp
 
 
 def in_window(offices, start_text, end_text):
     """Các bưu phẩm của bảng kê chung có giờ nhận từ start đến end (tính cả hai đầu)."""
-    raise NotImplementedError
+    start_time = check_time(start_text)
+    end_time = check_time(end_text)
+    if start_time > end_time:
+        raise ValueError("Giờ bắt đầu không được muộn hơn giờ kết thúc")
+
+    rows, _ = merge_all(offices)
+    return [(t, c) for t, c in rows if start_time <= t <= end_time]

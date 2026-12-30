@@ -21,7 +21,49 @@ def show_rows(rows):
 
 def main():
     """Vòng lặp menu: đọc lựa chọn 1-5; lỗi dữ liệu in "Lỗi: <thông báo>"."""
-    raise NotImplementedError
+    offices = make_offices()
+
+    while True:
+        show_menu()
+        choice = input("Chọn chức năng (1-5): ").strip()
+
+        if choice == "1":
+            for idx, (name, parcels) in enumerate(offices, 1):
+                print(f"{idx}. {name}: {len(parcels)} bưu phẩm")
+
+        elif choice == "2":
+            try:
+                office_text = input("Bưu cục số: ")
+                code = input("Mã bưu phẩm: ")
+                time_text = input("Giờ nhận (HH:MM): ")
+                added_code, office_name = add_parcel(offices, office_text, code, time_text)
+                print(f"Đã nhận {added_code} tại bưu cục {office_name}")
+            except ValueError as err:
+                print(f"Lỗi: {err}")
+
+        elif choice == "3":
+            rows, count = merge_all(offices)
+            show_rows(rows)
+            print(f"Tổng {len(rows)} bưu phẩm, {count} phép so sánh")
+
+        elif choice == "4":
+            try:
+                start_text = input("Từ giờ (HH:MM): ")
+                end_text = input("Đến giờ (HH:MM): ")
+                rows = in_window(offices, start_text, end_text)
+                if not rows:
+                    print("Không có bưu phẩm trong khung giờ này")
+                else:
+                    show_rows(rows)
+            except ValueError as err:
+                print(f"Lỗi: {err}")
+
+        elif choice == "5":
+            print("Tạm biệt!")
+            break
+
+        else:
+            print("Lựa chọn không hợp lệ, vui lòng nhập số từ 1 đến 5.")
 
 
 if __name__ == "__main__":
